@@ -1,7 +1,8 @@
 version: 2
 updates:
   - package-ecosystem: nuget
-    directory: "/"
+    directories:
+      - "/NKS.WebDevConsole.Plugin.*"
     schedule:
       interval: weekly
       day: sunday
