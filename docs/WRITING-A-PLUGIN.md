@@ -119,11 +119,14 @@ public sealed class HelloService
 
 ```cmd
 dotnet build -c Release NKS.WebDevConsole.Plugin.Hello
-set NKS_WDC_PLUGINS_DEV_DIR=%CD%\NKS.WebDevConsole.Plugin.Hello\bin\Release\net9.0
+set TARGET=..\webdev-console\build\plugins\NKS.WebDevConsole.Plugin.Hello
+xcopy /E /I /Y NKS.WebDevConsole.Plugin.Hello\bin\Release\net9.0 %TARGET%
 ```
 
-Then start the WDC daemon — it picks up the dev dir and loads your
-plugin. Hit the endpoint:
+The example expects a `webdev-console` checkout next to this repository.
+Start the daemon from it with
+`dotnet run --project src/daemon/NKS.WebDevConsole.Daemon`; it loads
+plugins from `build/plugins`. Hit the endpoint:
 
 ```cmd
 curl http://localhost:<port>/api/plugin/nks.wdc.hello/greet
@@ -144,9 +147,9 @@ routing.
 ## 6 · Ship it
 
 1. Commit + push + open a PR.
-2. After merge, next `v*` tag on the plugins repo picks up your plugin
-   in the Release workflow and the per-plugin zip lands on the GitHub
-   release.
+2. After merge, the version in `plugin.json` starts the
+   `Auto-release on version bump` workflow, which publishes your plugin
+   zip as the GitHub release `<plugin id>-v<version>`.
 3. `wdc-catalog-api` indexes it; every running WDC can offer it from
    the /plugins marketplace.
 

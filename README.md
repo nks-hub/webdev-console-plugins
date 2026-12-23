@@ -20,7 +20,7 @@
 - 📝 **Scriban config generation** - per-site vhost, php.ini, fpm.conf and cloudflared config from templates
 - 📡 **SSE event stream** - plugins emit metrics, logs and validation progress consumed by the Electron UI
 - 🔍 **Dynamic discovery** - the daemon loads plugin DLLs from its runtime directory at startup
-- 🏷️ **Per-plugin versioning** - a shared repo tag (`v0.2.0`) ships the whole plugin bundle; individual `plugin.json` versions allow manifest-schema bumps
+- 🏷️ **Per-plugin versioning** - every plugin has its own version in `plugin.json` and its own release tag, `<plugin id>-v<version>`
 
 ## Requirements
 
@@ -30,28 +30,36 @@
 
 ## Installation
 
-Plugins are installed through the NKS WebDev Console daemon at runtime. No manual installation is required.
+The NKS WebDev Console installer already contains the plugins in this repository. Other plugins from the catalog are installed at runtime.
 
 ### Via the WDC Electron UI
 
-**Settings → Plugins → Install from Catalog**, then pick the plugin and version.
+Switch to **Advanced** mode and open **Plugins**. The **Installed** tab turns plugins on and off, the **Marketplace** tab installs a plugin that is not part of the app. Restart the daemon to load a newly installed plugin.
 
 ### Via the WDC CLI
 
 ```bash
-wdc plugins list                          # available + installed
-wdc plugins install nks.wdc.apache        # install latest
-wdc plugins install nks.wdc.apache@0.2.0  # pin version
-wdc plugins enable nks.wdc.apache
+wdc plugins          # loaded plugins with version and state
+wdc plugins --json   # the same as raw JSON
 ```
+
+The CLI only lists plugins. Install and enable them in the UI or through the REST API.
 
 ### Via the REST API
 
+`$PORT` and `$TOKEN` come from the [daemon port file](https://github.com/nks-hub/webdev-console#rest-api--auth). The marketplace response has the `downloadUrl` and `sha256` that the install call needs:
+
 ```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:$PORT/api/plugins/marketplace
+
 curl -H "Authorization: Bearer $TOKEN" \
      -X POST http://localhost:$PORT/api/plugins/install \
      -H 'Content-Type: application/json' \
-     -d '{"id": "nks.wdc.apache", "version": "0.2.0"}'
+     -d '{"id": "<plugin id>", "downloadUrl": "<downloadUrl>", "sha256": "<sha256>"}'
+
+# after a daemon restart
+curl -H "Authorization: Bearer $TOKEN" \
+     -X POST "http://localhost:$PORT/api/plugins/<plugin id>/enable"
 ```
 
 ## Plugins
@@ -102,7 +110,7 @@ dotnet restore
 dotnet build -c Release
 ```
 
-Each `NKS.WebDevConsole.Plugin.<Name>/bin/Release/net9.0/` directory then contains a buildable plugin. Point the daemon at the build output with `NKS_WDC_PLUGINS_DEV_DIR=/path/to/webdev-console-plugins` for developer loopback.
+The built plugin is in `NKS.WebDevConsole.Plugin.<Name>/bin/Release/net9.0/`. To try it, copy that output together with `plugin.json` to `build/plugins/NKS.WebDevConsole.Plugin.<Name>/` in a [webdev-console](https://github.com/nks-hub/webdev-console) checkout and start the daemon there with `dotnet run --project src/daemon/NKS.WebDevConsole.Daemon`.
 
 ### Repository layout
 
@@ -120,23 +128,19 @@ Each `NKS.WebDevConsole.Plugin.<Name>/bin/Release/net9.0/` directory then contai
 └── .github/
     ├── workflows/
     │   ├── ci.yml               # build-on-push
-    │   └── release.yml          # tag v* → per-plugin .zip → GitHub Release
+    │   ├── auto-release.yml     # plugin.json version bump → release of that plugin
+    │   └── release.yml          # tag v* → all plugins in one GitHub Release
     └── dependabot.yml           # weekly nuget + github-actions bumps
 ```
 
 ### Shipping a release
 
-```bash
-git tag v0.2.0
-git push origin v0.2.0
-```
-
-The `Release` workflow packages every plugin into its own `.zip` and attaches them as release assets. `wdc-catalog-api` picks up the new release on its next GitHub-releases refresh and exposes the new version at `/api/v1/plugins/catalog` so running WDC instances can offer the update in-app.
+Raise `version` in the plugin's `plugin.json` and push to `main`. The `Auto-release on version bump` workflow builds that plugin, creates the tag `<plugin id>-v<version>` (for example `nks.wdc.apache-v1.0.23`) and attaches its `.zip`. `wdc-catalog-api` picks up the new release on its next GitHub-releases refresh and exposes the new version at `/api/v1/plugins/catalog` so running WDC instances can offer the update in-app.
 
 ### Versioning
 
-- Every plugin shares the repo-level tag: `v0.2.0` ships `Apache@0.2.0`, `MySQL@0.2.0`, … even when a plugin had no code changes. The downloader resolves one version and a rollback reverts all plugins together.
-- Individual plugins MAY bump their internal `plugin.json` version ahead of the next tag to signal breaking changes to the manifest schema; the tag still defines the artifact identity.
+- Plugins are versioned and released separately. A plugin without a version bump gets no new release.
+- The version in the release tag comes from `plugin.json`. The workflow skips a version that already has a release.
 
 ## Contributing
 

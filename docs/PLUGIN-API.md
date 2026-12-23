@@ -251,10 +251,10 @@ The Composer plugin ships the canonical example in
 - Bump `plugin.json.version` and the csproj `<Version>` if you changed
   behaviour.
 - Commit, push, open a PR.
-- On merge to main, the next `v*` tag on THIS repo ships your plugin
-  automatically — the Release workflow packages
-  `NKS.WebDevConsole.Plugin.<Name>.zip` and attaches it to the GitHub
-  release. `wdc-catalog-api` picks it up on its next refresh and every
+- On merge to main, the `plugin.json` version bump starts the
+  `Auto-release on version bump` workflow. It packages
+  `NKS.WebDevConsole.Plugin.<Name>.zip` and publishes it as the GitHub
+  release `<plugin id>-v<version>`. `wdc-catalog-api` picks it up on its next refresh and every
   WDC install can offer the upgrade.
 
 ---
