@@ -8,8 +8,8 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="CliWrap" Version="3.10.1" />
-    <PackageReference Include="Scriban" Version="7.2.5" />
+    <PackageReference Include="CliWrap" Version="3.12.1" />
+    <PackageReference Include="Scriban" Version="7.7.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
