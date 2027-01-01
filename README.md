@@ -26,7 +26,7 @@
 
 - .NET 9 SDK (for building)
 - NKS WebDev Console daemon ≥ 0.2.0
-- GitHub Packages access for `NKS.WebDevConsole.Plugin.SDK` NuGet (published by the parent repo on every `v*` tag)
+- `NKS.WebDevConsole.Plugin.SDK` and `NKS.WebDevConsole.Core` NuGet packages from the [latest webdev-console release](https://github.com/nks-hub/webdev-console/releases/latest) (for building)
 
 ## Installation
 
@@ -83,7 +83,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 | `NKS.WebDevConsole.Plugin.Redis`      | Redis server lifecycle                       | Stable |
 | `NKS.WebDevConsole.Plugin.SSL`        | mkcert-based local SSL certs                 | Stable |
 
-Each plugin directory has its own `README.md` with plugin-specific manifest metadata, configuration paths, emitted events, and REST endpoints.
+Each plugin directory except `LocalRsync` and `NksDeploy` has its own `README.md` with plugin-specific manifest metadata, configuration paths, emitted events, and REST endpoints.
 
 ## Plugin model
 
@@ -106,9 +106,15 @@ Plugin DLLs ship unsigned. Verify them via SHA-256 on the catalog entry until co
 ```bash
 git clone https://github.com/nks-hub/webdev-console-plugins.git
 cd webdev-console-plugins
-dotnet restore
-dotnet build -c Release
+
+# SDK packages from the latest webdev-console release
+gh release download --repo nks-hub/webdev-console --pattern '*.nupkg' --dir .local-nuget
+
+dotnet build NKS.WebDevConsole.Plugin.Apache -c Release \
+  --source "$PWD/.local-nuget" --source https://api.nuget.org/v3/index.json
 ```
+
+There is no solution file, so build one plugin directory at a time. The `--source` options replace the GitHub Packages feed from `nuget.config`, which needs a token with the `read:packages` scope.
 
 The built plugin is in `NKS.WebDevConsole.Plugin.<Name>/bin/Release/net9.0/`. To try it, copy that output together with `plugin.json` to `build/plugins/NKS.WebDevConsole.Plugin.<Name>/` in a [webdev-console](https://github.com/nks-hub/webdev-console) checkout and start the daemon there with `dotnet run --project src/daemon/NKS.WebDevConsole.Daemon`.
 

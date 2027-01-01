@@ -118,7 +118,8 @@ public sealed class HelloService
 ## 4 · Build + smoke test locally
 
 ```cmd
-dotnet build -c Release NKS.WebDevConsole.Plugin.Hello
+gh release download --repo nks-hub/webdev-console --pattern "*.nupkg" --dir .local-nuget
+dotnet build -c Release NKS.WebDevConsole.Plugin.Hello --source "%CD%\.local-nuget" --source https://api.nuget.org/v3/index.json
 set TARGET=..\webdev-console\build\plugins\NKS.WebDevConsole.Plugin.Hello
 xcopy /E /I /Y NKS.WebDevConsole.Plugin.Hello\bin\Release\net9.0 %TARGET%
 ```
